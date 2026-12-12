@@ -210,6 +210,8 @@ async function quickAddOrderMaster(type){
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('modal').hidden){el('cancelModal')?.click()}});
 document.addEventListener('click',e=>{
+  const filter=e.target.closest('[data-ai-filter]');
+  if(filter){aiApprovalFilter=filter.dataset.aiFilter;renderAiApprovals();return;}
   const decision=e.target.closest('[data-ai-decision]');
   if(decision){handleAiDecision(decision.dataset.id,decision.dataset.aiDecision);return;}
   const refresh=e.target.closest('[data-ai-refresh]');
@@ -339,26 +341,37 @@ async function createInvoiceForOrderGroup(orderCode){
 }
 
 
+let aiApprovalFilter='pending';
 function renderAiApprovals(){
   const pending=data.aiTasks.filter(t=>t.status==='awaiting_approval');
-  const completed=data.aiTasks.filter(t=>t.status==='completed'&&t.approved_at);
-  const rejected=data.aiTasks.filter(t=>t.status==='cancelled');
+  const approved=data.aiTasks.filter(t=>t.status==='completed'&&t.approved_at);
+  const rejected=data.aiTasks.filter(t=>t.status==='cancelled'&&String(t.error_message||'').startsWith('Ditolak pemilik:'));
+  const all=data.aiTasks.filter(t=>t.status==='awaiting_approval'||(t.status==='completed'&&t.approved_at)||(t.status==='cancelled'&&String(t.error_message||'').startsWith('Ditolak pemilik:')));
   const count=el('aiPendingCount');if(count)count.textContent=pending.length;
   const totals=el('aiApprovalSummary');
-  if(totals)totals.innerHTML='<article><span>Menunggu persetujuan</span><b>'+pending.length+'</b></article><article><span>Disetujui</span><b>'+completed.length+'</b></article><article><span>Ditolak</span><b>'+rejected.length+'</b></article>';
+  if(totals)totals.innerHTML='<article><span>Menunggu persetujuan</span><b>'+pending.length+'</b></article><article><span>Disetujui</span><b>'+approved.length+'</b></article><article><span>Ditolak</span><b>'+rejected.length+'</b></article>';
+  document.querySelectorAll('[data-ai-filter]').forEach(b=>b.classList.toggle('active',b.dataset.aiFilter===aiApprovalFilter));
   const host=el('aiApprovalRows');if(!host)return;
-  if(!pending.length){host.innerHTML='<div class="ai-empty">Tidak ada permintaan yang menunggu persetujuan.</div>';return;}
-  host.innerHTML=pending.map(t=>{
+  const visible=aiApprovalFilter==='pending'?pending:aiApprovalFilter==='approved'?approved:aiApprovalFilter==='rejected'?rejected:all;
+  if(!visible.length){
+    const labels={pending:'Tidak ada permintaan yang menunggu persetujuan.',approved:'Belum ada permintaan yang disetujui.',rejected:'Belum ada permintaan yang ditolak.',all:'Belum ada riwayat permintaan AI.'};
+    host.innerHTML='<div class="ai-empty">'+labels[aiApprovalFilter]+'</div>';return;
+  }
+  host.innerHTML=visible.slice().sort((x,y)=>new Date(y.updated_at||y.created_at||0)-new Date(x.updated_at||x.created_at||0)).map(t=>{
     const agent=data.aiTeam?.find(a=>a.agent_key===t.assigned_agent);
-    const out=t.output_payload||{},findings=Array.isArray(out.findings)?out.findings:[];
-    const recs=Array.isArray(out.recommendations)?out.recommendations:[];
+    const out=t.output_payload||{},findings=Array.isArray(out.findings)?out.findings:[],recs=Array.isArray(out.recommendations)?out.recommendations:[];
     const dateText=t.created_at?new Date(t.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'—';
+    const isPending=t.status==='awaiting_approval',isApproved=t.status==='completed'&&!!t.approved_at;
+    const statusLabel=isPending?'MENUNGGU PERSETUJUAN':isApproved?'DISETUJUI':'DITOLAK';
+    const decisionText=isApproved&&t.approved_at?'Disetujui: '+new Date(t.approved_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):!isPending&&t.updated_at?'Diputuskan: '+new Date(t.updated_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'Diajukan: '+dateText;
+    const reason=!isPending&&!isApproved?String(t.error_message||'').replace(/^Ditolak pemilik:\\s*/,''):'';
     return '<article class="ai-request-card"><div class="ai-request-head"><div><span class="ai-agent">'+esc(agent?.name||t.assigned_agent||'AI')+'</span><span class="ai-task-type">'+esc(t.task_type||'Permintaan AI')+'</span></div><small>'+esc(dateText)+'</small></div><h3>'+esc(t.title||'Permintaan AI')+'</h3><p class="ai-summary">'+esc(out.summary||'Belum ada ringkasan hasil AI.')+'</p>'+
       (findings.length?'<div class="ai-detail"><b>Temuan</b><ul>'+findings.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
       (recs.length?'<div class="ai-detail"><b>Rekomendasi</b><ul>'+recs.map(x=>'<li><strong>'+esc(x.priority||'')+'</strong> · '+esc(x.action||'')+(x.reason?' — '+esc(x.reason):'')+'</li>').join('')+'</ul></div>':'')+
       (out.draft?'<div class="ai-draft"><b>Draft</b><p>'+esc(out.draft)+'</p></div>':'')+
       (Array.isArray(out.data_gaps)&&out.data_gaps.length?'<div class="ai-detail"><b>Data yang belum tersedia</b><ul>'+out.data_gaps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
-      '<div class="ai-request-actions"><button type="button" class="primary" data-ai-decision="approve" data-id="'+esc(t.id)+'">Setujui</button><button type="button" class="secondary ai-reject" data-ai-decision="reject" data-id="'+esc(t.id)+'">Tolak</button></div></article>';
+      '<div class="ai-history-status"><b>'+statusLabel+'</b><small>'+esc(decisionText)+'</small>'+(reason?'<p>Alasan penolakan: '+esc(reason)+'</p>':'')+'</div>'+
+      (isPending?'<div class="ai-request-actions"><button type="button" class="primary" data-ai-decision="approve" data-id="'+esc(t.id)+'">Setujui</button><button type="button" class="secondary ai-reject" data-ai-decision="reject" data-id="'+esc(t.id)+'">Tolak</button></div>':'')+'</article>';
   }).join('');
 }
 async function handleAiDecision(id,decision){
