@@ -4,7 +4,7 @@ const db=window.supabase.createClient(cfg.url,cfg.publishableKey);
 
 const data={
   orders:[],attendance:[],targets:[],customers:[],products:[],production:[],agenda:[],
-  artisans:[],artisanRates:[],invoices:[],exportShipments:[],expenses:[],payments:[],employees:[],payroll:[],companySettings:null,aiTasks:[]
+  artisans:[],artisanRates:[],invoices:[],exportShipments:[],expenses:[],payments:[],employees:[],payroll:[],companySettings:null,aiTasks:[],aiTeam:[]
 };
 let currentUserId=null;
 let mode='login',activeForm='',editingId=null,starting=false,appStarting=false;data.role='Owner/Admin';
@@ -480,7 +480,7 @@ async function load(){
     expenses:db.from('expenses').select('*').order('expense_date',{ascending:false}),
     payments:db.from('payments').select('*').order('payment_date',{ascending:false}),
     settings:db.from('app_settings').select('*').eq('id','company').maybeSingle(),
-    employees:db.from('employees').select('*').order('created_at',{ascending:false}),payroll:db.from('payroll').select('*').order('payroll_month',{ascending:false}),agenda:db.from('agenda_events').select('*').order('agenda_date',{ascending:true}).order('start_time',{ascending:true}),aiTasks:db.from('ai_tasks').select('*').order('created_at',{ascending:false}).limit(200)
+    employees:db.from('employees').select('*').order('created_at',{ascending:false}),payroll:db.from('payroll').select('*').order('payroll_month',{ascending:false}),agenda:db.from('agenda_events').select('*').order('agenda_date',{ascending:true}).order('start_time',{ascending:true}),aiTasks:db.from('ai_tasks').select('*').order('created_at',{ascending:false}).limit(200),aiTeam:db.from('ai_team_members').select('agent_key,name,role,department')
   };
   const es=Object.entries(q),rs=await Promise.all(es.map(([,x])=>x)),bad=rs.find(x=>x.error);
   if(bad){console.error(bad.error);msg('settingsMessage',bad.error.message||'Data belum bisa dimuat.');return false}
@@ -489,6 +489,7 @@ async function load(){
   data.companySettings=st||{company_name:'Rindik Art',admin_name:''};
   data.agenda=rs[es.findIndex(x=>x[0]==='agenda')].data||[];
   data.aiTasks=rs[es.findIndex(x=>x[0]==='aiTasks')].data||[];
+  data.aiTeam=rs[es.findIndex(x=>x[0]==='aiTeam')].data||[];
   if(st){el('companyName').value=st.company_name||'Rindik Art';el('adminName').value=st.admin_name||'';el('companyAddress').value=st.company_address||'';el('companyPhone').value=st.company_phone||'';el('companyEmail').value=st.company_email||'';el('companyWebsite').value=st.company_website||'';el('instagram').value=st.instagram||'';el('bankName').value=st.bank_name||'';el('bankAccount').value=st.bank_account||'';el('bankHolder').value=st.bank_holder||'';el('tagline').value=st.tagline||'';el('headerName').textContent=st.company_name||'Rindik Art'}
   render();msg('settingsMessage','');return true;
 }
