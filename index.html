@@ -9,8 +9,8 @@
   <link rel="icon" href="rindik-art-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="rindik-art-icon.svg">
   <title>Rindik Art — Operasional</title>
-  <link rel="stylesheet" href="admin.css?v=20260919-23">
-  <link rel="stylesheet" href="admin-fix.css?v=20260919-23">
+  <link rel="stylesheet" href="admin.css?v=20261212-ai-approval">
+  <link rel="stylesheet" href="admin-fix.css?v=20261212-ai-approval">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -60,6 +60,7 @@
         <a href="#export" data-view="export">⇧ Export & FOB</a>
         <a href="#finance" data-view="finance">Rp Keuangan</a>
         <a href="#agenda" data-view="agenda">◫ Agenda & Kalender</a>
+        <a href="#ai-approvals" data-view="ai-approvals">✦ Persetujuan AI <span id="aiPendingCount" class="ai-nav-count">0</span></a>
         <a href="#targets" data-view="targets">◎ Target</a>
         <a href="#employees" data-view="employees">👥 Karyawan Toko & HR</a><a href="#payroll" data-view="payroll">💰 Gaji Karyawan</a><a href="#settings" data-view="settings">⚙ Pengaturan</a>
       </nav>
@@ -147,6 +148,7 @@
 
       <section class="view" id="employees"><div class="heading"><div><p class="eyebrow">KARYAWAN TOKO · GAJI HARIAN</p><h1>Karyawan Toko & HR</h1><p>Karyawan toko, admin, sales dan gudang yang dibayar berdasarkan kehadiran kerja.</p></div><button class="primary" data-open="employee">＋ Karyawan</button></div><div class="summary-strip"><article><span>Total Karyawan</span><b id="employeeCount">0</b></article><article><span>Aktif</span><b id="employeeActive">0</b></article><article><span>Upah Harian</span><b id="employeePayrollBase">Rp 0</b></article></div><section class="panel"><div class="table"><table><thead><tr><th>KODE</th><th>NAMA</th><th>DIVISI</th><th>JABATAN</th><th>TIPE GAJI</th><th>GAJI</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody id="employeesRows"></tbody></table></div></section></section>
 <section class="view" id="payroll"><div class="heading"><div><p class="eyebrow">PAYROLL KARYAWAN TOKO</p><h1>Gaji Karyawan</h1><p>Perhitungan gaji berdasarkan hari hadir, lembur, tunjangan dan potongan.</p></div><button class="primary" data-open="payrollForm">＋ Payroll</button></div><div class="summary-strip"><article><span>Total Payroll</span><b id="payrollTotal">Rp 0</b></article><article><span>Sudah Dibayar</span><b id="payrollPaid">Rp 0</b></article><article><span>Belum Dibayar</span><b id="payrollDue">Rp 0</b></article></div><section class="panel"><div class="table"><table><thead><tr><th>BULAN</th><th>KARYAWAN</th><th>GAJI POKOK</th><th>LEMBUR</th><th>TUNJANGAN</th><th>POTONGAN</th><th>NETTO</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody id="payrollRows"></tbody></table></div></section></section>
+<section class="view" id="ai-approvals"><div class="heading"><div><p class="eyebrow">AI WORKFORCE · OWNER CONTROL</p><h1>Persetujuan AI</h1><p>Tinjau hasil kerja dan rekomendasi karyawan AI sebelum keputusan dicatat.</p></div><button class="secondary" type="button" data-ai-refresh>↻ Muat ulang</button></div><div class="summary-strip" id="aiApprovalSummary"></div><div class="ai-notice"><b>Catatan:</b> Setujui/Tolak di sini mencatat keputusan pemilik atas hasil analisis AI. Persetujuan ini belum menjalankan tindakan eksternal atau mengubah data operasional secara otomatis.</div><div id="aiApprovalRows" class="ai-approval-list"><div class="ai-empty">Memuat permintaan AI…</div></div></section>
 <section class="view" id="settings">
         <div class="heading"><div><p class="eyebrow">PENGATURAN</p><h1>Profil Perusahaan</h1><p>Informasi yang tampil di aplikasi operasional.</p></div></div>
         <form class="panel form" id="settingsForm"><h3>Identitas Perusahaan & Invoice</h3><label>Nama perusahaan<input id="companyName" required></label><label>Nama administrator<input id="adminName" required></label><label>Alamat<input id="companyAddress"></label><label>Telp / WhatsApp<input id="companyPhone"></label><label>Email<input id="companyEmail"></label><label>Website<input id="companyWebsite"></label><label>Instagram<input id="instagram"></label><label>Bank<input id="bankName"></label><label>No. rekening<input id="bankAccount"></label><label>Atas nama<input id="bankHolder"></label><label>Tagline<input id="tagline"></label><button class="primary">Simpan Perubahan</button><small id="settingsMessage" role="status"></small></form>
@@ -176,6 +178,6 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=20260919-1"></script>
-  <script src="admin.js?v=20260919-24"></script>
+  <script src="admin.js?v=20261212-ai-approval"></script>
 </body>
 </html>
