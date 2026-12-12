@@ -4,8 +4,9 @@ const db=window.supabase.createClient(cfg.url,cfg.publishableKey);
 
 const data={
   orders:[],attendance:[],targets:[],customers:[],products:[],production:[],agenda:[],
-  artisans:[],artisanRates:[],invoices:[],exportShipments:[],expenses:[],payments:[],employees:[],payroll:[],companySettings:null
+  artisans:[],artisanRates:[],invoices:[],exportShipments:[],expenses:[],payments:[],employees:[],payroll:[],companySettings:null,aiTasks:[]
 };
+let currentUserId=null;
 let mode='login',activeForm='',editingId=null,starting=false,appStarting=false;data.role='Owner/Admin';
 
 const el=id=>document.getElementById(id);
@@ -209,6 +210,10 @@ async function quickAddOrderMaster(type){
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('modal').hidden){el('cancelModal')?.click()}});
 document.addEventListener('click',e=>{
+  const decision=e.target.closest('[data-ai-decision]');
+  if(decision){handleAiDecision(decision.dataset.id,decision.dataset.aiDecision);return;}
+  const refresh=e.target.closest('[data-ai-refresh]');
+  if(refresh){load().then(()=>setView('ai-approvals'));return;}
   const b=e.target.closest('[data-quick-add]');
   if(!b)return;
   quickAddOrderMaster(b.dataset.quickAdd);
@@ -333,6 +338,48 @@ async function createInvoiceForOrderGroup(orderCode){
   await load();const inv=data.invoices.find(x=>x.invoice_no===no);if(inv)openInvoicePreview(inv.id);
 }
 
+
+function renderAiApprovals(){
+  const pending=data.aiTasks.filter(t=>t.status==='awaiting_approval');
+  const completed=data.aiTasks.filter(t=>t.status==='completed'&&t.approved_at);
+  const rejected=data.aiTasks.filter(t=>t.status==='cancelled');
+  const count=el('aiPendingCount');if(count)count.textContent=pending.length;
+  const totals=el('aiApprovalSummary');
+  if(totals)totals.innerHTML='<article><span>Menunggu persetujuan</span><b>'+pending.length+'</b></article><article><span>Disetujui</span><b>'+completed.length+'</b></article><article><span>Ditolak</span><b>'+rejected.length+'</b></article>';
+  const host=el('aiApprovalRows');if(!host)return;
+  if(!pending.length){host.innerHTML='<div class="ai-empty">Tidak ada permintaan yang menunggu persetujuan.</div>';return;}
+  host.innerHTML=pending.map(t=>{
+    const agent=data.aiTeam?.find(a=>a.agent_key===t.assigned_agent);
+    const out=t.output_payload||{},findings=Array.isArray(out.findings)?out.findings:[];
+    const recs=Array.isArray(out.recommendations)?out.recommendations:[];
+    const dateText=t.created_at?new Date(t.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'—';
+    return '<article class="ai-request-card"><div class="ai-request-head"><div><span class="ai-agent">'+esc(agent?.name||t.assigned_agent||'AI')+'</span><span class="ai-task-type">'+esc(t.task_type||'Permintaan AI')+'</span></div><small>'+esc(dateText)+'</small></div><h3>'+esc(t.title||'Permintaan AI')+'</h3><p class="ai-summary">'+esc(out.summary||'Belum ada ringkasan hasil AI.')+'</p>'+
+      (findings.length?'<div class="ai-detail"><b>Temuan</b><ul>'+findings.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
+      (recs.length?'<div class="ai-detail"><b>Rekomendasi</b><ul>'+recs.map(x=>'<li><strong>'+esc(x.priority||'')+'</strong> · '+esc(x.action||'')+(x.reason?' — '+esc(x.reason):'')+'</li>').join('')+'</ul></div>':'')+
+      (out.draft?'<div class="ai-draft"><b>Draft</b><p>'+esc(out.draft)+'</p></div>':'')+
+      (Array.isArray(out.data_gaps)&&out.data_gaps.length?'<div class="ai-detail"><b>Data yang belum tersedia</b><ul>'+out.data_gaps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
+      '<div class="ai-request-actions"><button type="button" class="primary" data-ai-decision="approve" data-id="'+esc(t.id)+'">Setujui</button><button type="button" class="secondary ai-reject" data-ai-decision="reject" data-id="'+esc(t.id)+'">Tolak</button></div></article>';
+  }).join('');
+}
+async function handleAiDecision(id,decision){
+  const task=data.aiTasks.find(t=>String(t.id)===String(id));
+  if(!task||task.status!=='awaiting_approval')return;
+  let patch={updated_at:new Date().toISOString(),approved_by:currentUserId};
+  if(decision==='approve'){
+    if(!confirm('Setujui hasil analisis dari '+(task.assigned_agent||'AI')+'?'))return;
+    patch.status='completed';patch.approved_at=new Date().toISOString();patch.error_message=null;
+  }else{
+    const reason=window.prompt('Alasan penolakan (wajib diisi):','');
+    if(reason===null)return;
+    if(!reason.trim()){alert('Alasan penolakan wajib diisi.');return;}
+    patch.status='cancelled';patch.error_message='Ditolak pemilik: '+reason.trim();patch.approved_at=null;
+  }
+  const {error}=await db.from('ai_tasks').update(patch).eq('id',id).eq('status','awaiting_approval');
+  if(error){alert('Keputusan belum tersimpan: '+error.message);return;}
+  await load();setView('ai-approvals');
+  alert(decision==='approve'?'Persetujuan berhasil dicatat.':'Permintaan berhasil ditolak.');
+}
+
 function render(){
   const o=data.orders;
   el('salesTotal').textContent=money(o.reduce((n,x)=>n+Number(x.total_amount||0),0));
@@ -415,6 +462,7 @@ function render(){
   el('expensesRows').innerHTML=data.expenses.slice(0,30).map(x=>'<tr><td>'+date(x.expense_date)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.payment_method||'—')+'</td><td>'+money(x.amount)+'</td>'+action('expenses',x.id)+'</tr>').join('')||'<tr><td colspan="6">Belum ada pengeluaran.</td></tr>';
   el('targetsRows').innerHTML=data.targets.map(t=>{const total=Number(t.target_value||0),cur=Number(t.current_value||0),pct=total?Math.min(100,Math.round(cur/total*100)):0;return '<article class="panel target"><h3>'+esc(t.title)+'</h3><p>'+new Intl.NumberFormat('id-ID').format(cur)+' '+esc(t.unit||'Rp')+' dari '+new Intl.NumberFormat('id-ID').format(total)+' '+esc(t.unit||'Rp')+' · '+esc(t.period_label||'')+'</p><div class="bar"><i style="width:'+pct+'%"></i></div><p><b>'+pct+'% tercapai</b></p>'+action('business_targets',t.id)+'</article>'}).join('')||'<section class="panel"><p>Belum ada target.</p></section>';
   addActions();
+  renderAiApprovals();
 }
 
 async function load(){
@@ -432,14 +480,15 @@ async function load(){
     expenses:db.from('expenses').select('*').order('expense_date',{ascending:false}),
     payments:db.from('payments').select('*').order('payment_date',{ascending:false}),
     settings:db.from('app_settings').select('*').eq('id','company').maybeSingle(),
-    employees:db.from('employees').select('*').order('created_at',{ascending:false}),payroll:db.from('payroll').select('*').order('payroll_month',{ascending:false}),agenda:db.from('agenda_events').select('*').order('agenda_date',{ascending:true}).order('start_time',{ascending:true})
+    employees:db.from('employees').select('*').order('created_at',{ascending:false}),payroll:db.from('payroll').select('*').order('payroll_month',{ascending:false}),agenda:db.from('agenda_events').select('*').order('agenda_date',{ascending:true}).order('start_time',{ascending:true}),aiTasks:db.from('ai_tasks').select('*').order('created_at',{ascending:false}).limit(200)
   };
   const es=Object.entries(q),rs=await Promise.all(es.map(([,x])=>x)),bad=rs.find(x=>x.error);
   if(bad){console.error(bad.error);msg('settingsMessage',bad.error.message||'Data belum bisa dimuat.');return false}
   es.forEach(([k],i)=>{if(k!=='settings')data[k]=rs[i].data||[]});
-  const st=rs[es.findIndex(x=>x[0]==='settings')].data;const {data:{user:currentUser}}=await db.auth.getUser();if(currentUser){const rr=await db.from('user_roles').select('role').eq('user_id',currentUser.id).maybeSingle();if(rr.data?.role)data.role=rr.data.role;else await db.from('user_roles').insert({user_id:currentUser.id,role:'Owner/Admin'});}document.querySelectorAll('[data-role]').forEach(a=>a.hidden=!a.dataset.role.split(',').includes(data.role));
+  const st=rs[es.findIndex(x=>x[0]==='settings')].data;const {data:{user:currentUser}}=await db.auth.getUser();currentUserId=currentUser?.id||null;if(currentUser){const rr=await db.from('user_roles').select('role').eq('user_id',currentUser.id).maybeSingle();if(rr.data?.role)data.role=rr.data.role;else await db.from('user_roles').insert({user_id:currentUser.id,role:'Owner/Admin'});}document.querySelectorAll('[data-role]').forEach(a=>a.hidden=!a.dataset.role.split(',').includes(data.role));
   data.companySettings=st||{company_name:'Rindik Art',admin_name:''};
   data.agenda=rs[es.findIndex(x=>x[0]==='agenda')].data||[];
+  data.aiTasks=rs[es.findIndex(x=>x[0]==='aiTasks')].data||[];
   if(st){el('companyName').value=st.company_name||'Rindik Art';el('adminName').value=st.admin_name||'';el('companyAddress').value=st.company_address||'';el('companyPhone').value=st.company_phone||'';el('companyEmail').value=st.company_email||'';el('companyWebsite').value=st.company_website||'';el('instagram').value=st.instagram||'';el('bankName').value=st.bank_name||'';el('bankAccount').value=st.bank_account||'';el('bankHolder').value=st.bank_holder||'';el('tagline').value=st.tagline||'';el('headerName').textContent=st.company_name||'Rindik Art'}
   render();msg('settingsMessage','');return true;
 }
