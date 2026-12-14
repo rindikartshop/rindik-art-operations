@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rindik AI Office</title>
+<style>
+:root{--ink:#243128;--muted:#68756c;--paper:#f5f3ec;--card:#fffefa;--green:#315d45;--gold:#c49a54;--line:#e5e2d8}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+header{padding:26px clamp(18px,4vw,48px);background:#203c2d;color:#fff;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(24px,4vw,36px);letter-spacing:.04em}header p{margin:4px 0 0;color:#d8e4da}.pill{border:1px solid #8aa392;border-radius:30px;padding:7px 12px;font-size:12px}
+main{max-width:1250px;margin:auto;padding:24px clamp(14px,3vw,36px) 48px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.metric,.panel,.employee{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.metric small{color:var(--muted)}.metric strong{display:block;font-size:27px;margin-top:4px}
+.layout{display:grid;grid-template-columns:1.45fr 1fr;gap:16px}
+.panel h2{font-size:18px;margin:0 0 12px}.office{min-height:390px;background:#e8e5d9;border-radius:13px;padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;position:relative;overflow:hidden}
+.office:before{content:"";position:absolute;inset:50% 0 auto;border-top:2px dashed #c9c3b3}
+.desk{position:relative;z-index:1;background:#fffdf7;border:1px solid #d8d2c3;border-radius:12px;padding:12px;text-align:center;min-height:145px}
+.avatar{font-size:38px;display:inline-block;animation:bob 2.2s ease-in-out infinite}.desk:nth-child(2) .avatar{animation-delay:.3s}.desk:nth-child(3) .avatar{animation-delay:.6s}.desk:nth-child(4) .avatar{animation-delay:.9s}.desk:nth-child(5) .avatar{animation-delay:1.2s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.desk b{display:block}.desk small{color:var(--muted)}.status{display:inline-block;margin-top:8px;padding:3px 9px;border-radius:20px;background:#f1eadb;color:#785a26;font-size:11px}
+.employee-list{display:grid;gap:9px}.employee{display:flex;align-items:center;gap:12px;padding:12px}.employee .face{font-size:28px}.employee .info{flex:1}.employee strong{display:block}.employee small{color:var(--muted)}
+button{border:0;border-radius:10px;background:var(--green);color:white;padding:9px 12px;font-weight:650;cursor:pointer}button.secondary{background:#e9eee9;color:var(--green)}
+.activity{margin-top:16px}.activity-row{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.activity-row:last-child{border:0}
+.note{font-size:12px;color:var(--muted);margin-top:14px}.tag{font-size:11px;color:#795e2c;background:#f6efdf;border-radius:20px;padding:4px 8px}
+@media(max-width:800px){.metrics{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.office{min-height:350px}}
+@media(max-width:420px){.office{grid-template-columns:1fr}.office:before{display:none}}
+</style>
+</head>
+<body>
+<header><div><h1>RINDIK AI OFFICE</h1><p>Kantor virtual • PT Dunia Kerajinan Rotan Lombok</p></div><span class="pill">MODE DEMO · BELUM TERHUBUNG KE n8n</span></header>
+<main>
+<section class="metrics">
+<div class="metric"><small>Tim AI</small><strong>5</strong></div>
+<div class="metric"><small>Tugas berjalan</small><strong id="running">1</strong></div>
+<div class="metric"><small>Menunggu persetujuan</small><strong id="waiting">1</strong></div>
+<div class="metric"><small>Tugas selesai</small><strong id="done">3</strong></div>
+</section>
+<div class="layout">
+<section class="panel"><h2>Lantai kantor</h2><div class="office" id="office">
+<div class="desk"><span class="avatar">🧑🏻‍💼</span><b>General Manager</b><small>Koordinasi tim</small><div class="status">Memantau</div></div>
+<div class="desk"><span class="avatar">🧑🏽‍💻</span><b>Finance</b><small>Keuangan & laporan</small><div class="status">Menunggu data</div></div>
+<div class="desk"><span class="avatar">🧑🏼‍💼</span><b>Sales & Marketing</b><small>Buyer & pemasaran</small><div class="status">Menganalisis</div></div>
+<div class="desk"><span class="avatar">🧑🏾‍🔧</span><b>Operasional</b><small>Stok & produksi</small><div class="status">Menunggu tugas</div></div>
+<div class="desk"><span class="avatar">🧑🏻‍💻</span><b>Admin</b><small>Invoice & dokumen</small><div class="status">Menunggu persetujuan</div></div>
+</div><p class="note">Gerakan karakter dan angka di layar ini adalah simulasi tampilan. Belum mewakili aktivitas AI yang benar-benar berjalan.</p></section>
+<section class="panel"><h2>Ruang kerja tim</h2><div class="employee-list">
+<div class="employee"><span class="face">🧑🏻‍💼</span><div class="info"><strong>General Manager</strong><small>Pengawasan seluruh divisi</small></div><button class="secondary" onclick="detail('General Manager')">Buka</button></div>
+<div class="employee"><span class="face">💰</span><div class="info"><strong>Finance</strong><small>Arus kas, biaya, laporan</small></div><button class="secondary" onclick="detail('Finance')">Buka</button></div>
+<div class="employee"><span class="face">📈</span><div class="info"><strong>Sales & Marketing</strong><small>Prospek, buyer, promosi</small></div><button class="secondary" onclick="detail('Sales & Marketing')">Buka</button></div>
+<div class="employee"><span class="face">📦</span><div class="info"><strong>Operasional</strong><small>Persediaan dan produksi</small></div><button class="secondary" onclick="detail('Operasional')">Buka</button></div>
+<div class="employee"><span class="face">🗂️</span><div class="info"><strong>Admin</strong><small>Invoice dan dokumen</small></div><button class="secondary" onclick="detail('Admin')">Buka</button></div>
+</div>
+<div class="activity"><h2>Aktivitas kantor</h2><div id="feed"><div class="activity-row"><span>Admin · Menunggu persetujuan invoice</span><span class="tag">Demo</span></div><div class="activity-row"><span>Sales · Analisis calon buyer</span><span class="tag">Demo</span></div><div class="activity-row"><span>Finance · Menunggu data transaksi</span><span class="tag">Demo</span></div></div></div>
+</section></div>
+</main>
+<script>
+function detail(name){alert(name+'\n\nRuang kerja demo. Integrasi tugas nyata akan diaktifkan setelah endpoint n8n dan data Supabase dipetakan.');}
+</script>
+</body></html>
